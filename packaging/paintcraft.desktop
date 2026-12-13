@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=PaintCraft
+GenericName=Raster Image Editor
+Comment=Edit images and redact screenshots offline
+Exec=paintcraft %F
+Icon=paintcraft
+Terminal=false
+Categories=Graphics;2DGraphics;RasterGraphics;
+MimeType=image/png;image/jpeg;image/bmp;image/webp;image/tiff;

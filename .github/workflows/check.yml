@@ -1,0 +1,42 @@
+name: Linux checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.12", "3.13"]
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon0
+      - run: pip install -r requirements-dev.txt && pip install --no-build-isolation -e .
+      - run: ruff format --check src tests && ruff check src tests && mypy src
+      - run: paintcraft --version | grep -Fx "PaintCraft $(python -c 'from importlib.metadata import version;print(version("paintcraft"))')"
+      - run: linpaint --version | grep -Fx "PaintCraft $(python -c 'from importlib.metadata import version;print(version("paintcraft"))')"
+      - run: pytest --junitxml=tests.xml --cov=paintcraft --cov-report=xml --cov-report=term
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reports-${{ matrix.python }}
+          path: |
+            tests.xml
+            coverage.xml
+      - run: pip install pip-audit && pip-audit --no-deps -r requirements-dev.txt
+  local-bundles:
+    if: github.event_name == 'workflow_dispatch'
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon0 desktop-file-utils squashfs-tools
+      - run: scripts/build-linux.sh

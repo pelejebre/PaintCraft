@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "paintcraft"
+version = "0.1.0"
+description = "Offline raster editing and screenshot redaction for Linux"
+requires-python = ">=3.12"
+dependencies = ["PySide6-Essentials>=6.8,<7", "Pillow>=12.2,<14"]
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-qt", "pytest-cov", "mypy", "ruff"]
+
+[project.scripts]
+paintcraft = "paintcraft.app:main"
+linpaint = "linpaint.app:main"
+
+[tool.setuptools.package-data]
+paintcraft = ["*.svg"]
+
+[tool.pytest.ini_options]
+qt_api = "pyside6"
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.mypy]
+python_version = "3.12"
+check_untyped_defs = true
