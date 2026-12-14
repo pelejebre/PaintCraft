@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
 
 from . import secure
 from .i18n import interval_minutes, settings, tr
+from .session import RECOVERY_SUPPORTED
 
 
 def buttons(dialog, layout):
@@ -115,14 +116,14 @@ def preferences(parent):
     private = QCheckBox(tr("Private mode", "Modo privado"))
     private.setChecked(bool(config.value("private", False, type=bool)))
     recovery = QCheckBox(tr("Save local recovery copies", "Guardar copias de recuperación locales"))
-    recovery.setChecked(bool(config.value("recovery", False, type=bool)))
+    recovery.setChecked(RECOVERY_SUPPORTED and bool(config.value("recovery", False, type=bool)))
     interval = QSpinBox()
     interval.setRange(1, 60)
     interval.setValue(interval_minutes(config))
     interval.setSuffix(" min")
 
     def update():
-        recovery.setEnabled(not private.isChecked())
+        recovery.setEnabled(RECOVERY_SUPPORTED and not private.isChecked())
         interval.setEnabled(recovery.isEnabled() and recovery.isChecked())
 
     private.toggled.connect(update)
@@ -137,6 +138,11 @@ def preferences(parent):
                 "Recovery stores unencrypted images on disk.",
                 "La recuperación guarda imágenes sin cifrar en el disco.",
             )
+            if RECOVERY_SUPPORTED
+            else tr(
+                "Local recovery is not available on this platform.",
+                "La recuperación local no está disponible en esta plataforma.",
+            )
         )
     )
     buttons(dialog, form)
@@ -144,8 +150,9 @@ def preferences(parent):
         config.setValue("language", language.currentData())
         config.setValue("theme", theme.currentData())
         config.setValue("private", private.isChecked())
-        config.setValue("recovery", recovery.isChecked())
-        config.setValue("interval", interval.value())
+        if RECOVERY_SUPPORTED:
+            config.setValue("recovery", recovery.isChecked())
+            config.setValue("interval", interval.value())
         return True
     return False
 

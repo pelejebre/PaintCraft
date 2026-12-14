@@ -1,5 +1,6 @@
 .venv*/
 __pycache__/
+*.py[cod]
 *.egg-info/
 .pytest_cache/
 .ruff_cache/
@@ -8,3 +9,31 @@ __pycache__/
 htmlcov/
 build/
 dist/
+
+# Local agent/editor state and diagnostic output
+AGENTS.md
+.github/
+/tests/
+/requirements-dev.txt
+/scripts/benchmark.py
+/docs/architecture.md
+/docs/recovery.md
+.atl/
+odd/
+.idea/
+.vscode/
+*.log
+*.lpr
+.env
+.env.*
+!.env.example
+/Launch PaintCraft.bat
+
+# Images opened or captured in the repository root (not documentation assets)
+/*.png
+/*.jpg
+/*.jpeg
+/*.bmp
+/*.webp
+/*.tif
+/*.tiff

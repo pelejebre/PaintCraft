@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-artifacts=$(realpath "${1:-$(dirname "$0")/../dist}")
+artifacts=$(realpath "${1:-$(dirname "$0")/../../dist/linux}")
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cd "$tmp"

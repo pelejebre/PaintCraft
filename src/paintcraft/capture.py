@@ -1,23 +1,26 @@
-"""Desktop capture through the Wayland screenshot portal or native X11."""
+"""Desktop capture through the Wayland portal or a native screen grab."""
 
 import os
+import sys
 from pathlib import Path
 from secrets import token_hex
 from typing import Any
 
 from PySide6.QtCore import SLOT, QObject, QTimer, QUrl, Slot
-from PySide6.QtDBus import (
-    QDBusConnection,
-    QDBusMessage,
-    QDBusObjectPath,
-    QDBusPendingCallWatcher,
-)
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QMessageBox
 
 from . import imaging
 from .document import Document
 from .i18n import tr
+
+if sys.platform == "linux":
+    from PySide6.QtDBus import (
+        QDBusConnection,
+        QDBusMessage,
+        QDBusObjectPath,
+        QDBusPendingCallWatcher,
+    )
 
 _SERVICE = "org.freedesktop.portal.Desktop"
 _DESKTOP = "/org/freedesktop/portal/desktop"
@@ -46,13 +49,17 @@ def capture(window):
     platform = QGuiApplication.platformName()
     # Qt can use xcb under XWayland. Never fall back to a grab in that session.
     if (
-        platform.startswith("wayland")
-        or os.getenv("WAYLAND_DISPLAY")
-        or os.getenv("XDG_SESSION_TYPE", "").lower() == "wayland"
+        sys.platform == "linux"
+        and platform != "windows"
+        and (
+            platform.startswith("wayland")
+            or os.getenv("WAYLAND_DISPLAY")
+            or os.getenv("XDG_SESSION_TYPE", "").lower() == "wayland"
+        )
     ):
         _PortalCapture(window).start()
         return
-    if platform == "xcb":
+    if platform in ("xcb", "windows"):
         screen = QGuiApplication.primaryScreen()
         if screen:
             try:

@@ -74,6 +74,13 @@ def build(window):
     )
     item("export", "Export…", "Exportar…", "Ctrl+E", lambda: files.save(window, doc(), "export"))
     item(
+        "compress",
+        "Save compressed copy…",
+        "Guardar copia comprimida…",
+        "",
+        lambda: files.compress_copy(window, doc()),
+    )
+    item(
         "selection",
         "Export selection…",
         "Exportar selección…",

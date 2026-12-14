@@ -5,7 +5,9 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "paintcraft"
 version = "0.1.0"
-description = "Offline raster editing and screenshot redaction for Linux"
+description = "Offline raster editing and screenshot redaction for Linux and Windows"
+license = "LicenseRef-PolyForm-Noncommercial-1.0.0"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = ["PySide6-Essentials>=6.8,<7", "Pillow>=12.2,<14"]
 

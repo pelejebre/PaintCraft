@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 umask 022
 [[ $(uname -sm) == 'Linux x86_64' ]] || { echo "Requires Linux x86_64" >&2; exit 1; }
-for file in src/paintcraft/{__main__.py,window.py,icon.svg}; do
+for file in src/paintcraft/{__main__.py,window.py,icon.svg} docs/logo.png; do
     [[ -s $file ]] || { echo "Missing $file" >&2; exit 1; }
 done
-desktop-file-validate packaging/paintcraft.desktop
-mkdir -p dist
-work=$(mktemp -d "$PWD/dist/.linux.XXXXXXXX")
+desktop-file-validate packaging/linux/paintcraft.desktop
+mkdir -p dist/linux
+work=$(mktemp -d "$PWD/dist/linux/.build.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 
 runtime=dist/runtime-x86_64
@@ -32,22 +32,23 @@ app="$work/AppDir"
     --workpath "$work/build" --distpath "$app/usr/lib" packaging/launcher.py
 mkdir -p "$app/usr/bin"
 ln -s ../lib/paintcraft/paintcraft "$app/usr/bin/paintcraft"
-install -Dm644 packaging/paintcraft.desktop "$app/usr/share/applications/paintcraft.desktop"
-icon=usr/share/icons/hicolor/scalable/apps/paintcraft.svg
-install -Dm644 src/paintcraft/icon.svg "$app/$icon"
+install -Dm644 packaging/linux/paintcraft.desktop "$app/usr/share/applications/paintcraft.desktop"
+icon=usr/share/icons/hicolor/256x256/apps/paintcraft.png
+install -d "$(dirname "$app/$icon")"
+"$python" -c 'import sys; from PIL import Image; Image.open(sys.argv[1]).convert("RGBA").resize((256, 256), Image.Resampling.LANCZOS).save(sys.argv[2], format="PNG", optimize=True)' docs/logo.png "$app/$icon"
 
-install -Dm644 packaging/control "$app/DEBIAN/control"
+install -Dm644 packaging/linux/control "$app/DEBIAN/control"
 deb=paintcraft_0.1.0_amd64.deb
 dpkg-deb --root-owner-group -Zgzip --build "$app" "$work/$deb"
 rm -r "$app/DEBIAN"
 
 ln -s usr/bin/paintcraft "$app/AppRun"
 ln -s usr/share/applications/paintcraft.desktop "$app/paintcraft.desktop"
-ln -s "$icon" "$app/paintcraft.svg"
-ln -s paintcraft.svg "$app/.DirIcon"
+ln -s "$icon" "$app/paintcraft.png"
+ln -s paintcraft.png "$app/.DirIcon"
 image=PaintCraft-0.1.0-x86_64.AppImage
 mksquashfs "$app" "$work/payload" -noappend -all-root -no-progress
 cat "$runtime" "$work/payload" > "$work/$image"
 chmod 755 "$work/$image"
-scripts/verify-linux.sh "$work"
-mv "$work/$deb" "$work/$image" dist/
+packaging/linux/verify.sh "$work"
+mv "$work/$deb" "$work/$image" dist/linux/

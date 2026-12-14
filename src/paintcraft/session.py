@@ -1,5 +1,6 @@
 """Opt-in recovery policy; private documents stay excluded until closed."""
 
+import sys
 from weakref import WeakSet
 
 from PySide6.QtCore import QTimer
@@ -7,13 +8,18 @@ from PySide6.QtWidgets import QMessageBox
 
 from .document import Document
 from .i18n import interval_minutes, settings, tr
-from .recovery import Recovery
+
+RECOVERY_SUPPORTED = sys.platform == "linux"
 
 
 class Session:
     def __init__(self, window):
         self.window = window
-        self.store = Recovery()
+        self.store = None
+        if RECOVERY_SUPPORTED:
+            from .recovery import Recovery
+
+            self.store = Recovery()
         self.private_docs: WeakSet[Document] = WeakSet()
         self.timer = QTimer(window)
         self.timer.timeout.connect(self.tick)
@@ -27,6 +33,8 @@ class Session:
         config = settings()
         self.private = config.value("private", False, type=bool)
         self.timer.stop()
+        if self.store is None:
+            return
         if self.private or not config.value("recovery", False, type=bool):
             for doc in self.documents():
                 self.forget(doc)
@@ -40,6 +48,8 @@ class Session:
             self.private_docs.add(doc)
 
     def forget(self, doc):
+        if self.store is None:
+            return
         try:
             self.store.forget(doc)
         except OSError:
@@ -53,7 +63,7 @@ class Session:
             )
 
     def tick(self):
-        if not self.timer.isActive() or self.private:
+        if self.store is None or not self.timer.isActive() or self.private:
             return
         try:
             for doc in self.documents():
@@ -75,7 +85,7 @@ class Session:
             )
 
     def offer(self):
-        if not self.timer.isActive() or self.private:
+        if self.store is None or not self.timer.isActive() or self.private:
             return
         button = QMessageBox.StandardButton
         try:

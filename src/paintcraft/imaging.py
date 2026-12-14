@@ -93,14 +93,62 @@ def can_save(path: Path) -> bool:
     return path.suffix.lower() in _FORMATS
 
 
+def format_for_path(path: Path) -> str | None:
+    return _FORMATS.get(path.suffix.lower())
+
+
 def save(image: QImage, path: Path) -> None:
-    fmt = _FORMATS.get(path.suffix.lower())
+    fmt = format_for_path(path)
     if fmt is None:
         raise ValueError(f"Unsupported image extension: {path.suffix}")
     raster = flatten(image) if fmt in {"JPEG", "BMP"} else to_pil(image)
     buffer = BytesIO()
     raster.save(buffer, format=fmt, quality=95, lossless=True)
     atomic_write(path, buffer.getvalue())
+
+
+def compressed_within_limit(
+    image: QImage, max_bytes: int, fmt: str, *, allow_lossy_png: bool = False
+) -> bytes | None:
+    """Encode within a byte limit; PNG palette reduction requires explicit consent."""
+    if max_bytes <= 0:
+        raise ValueError("The size limit must be positive.")
+    raster = flatten(image) if fmt in {"JPEG", "BMP"} else to_pil(image)
+    attempts: list[dict[str, object]]
+    if fmt == "PNG":
+        attempts = [{"compress_level": 1}]
+    elif fmt == "JPEG":
+        attempts = [{"quality": q, "optimize": True} for q in (95, 85, 75, 60, 45, 30, 15, 5, 1)]
+    elif fmt == "WEBP":
+        attempts = [
+            {"quality": q, "method": 6, "alpha_quality": 100}
+            for q in (95, 85, 75, 60, 45, 30, 15, 5, 1)
+        ]
+    elif fmt == "TIFF":
+        attempts = [
+            {"compression": codec} for codec in ("tiff_adobe_deflate", "tiff_lzw", "packbits", None)
+        ]
+    elif fmt == "BMP":
+        attempts = [{}]
+    else:
+        raise ValueError(f"Unsupported compression format: {fmt}")
+
+    for options in attempts:
+        with BytesIO() as buffer:
+            try:
+                raster.save(buffer, format=fmt, **options)
+            except OSError:
+                continue
+            if buffer.tell() <= max_bytes:
+                return buffer.getvalue()
+    if fmt == "PNG" and allow_lossy_png:
+        for colors in (256, 128, 64, 32, 16):
+            indexed = raster.quantize(colors=colors, method=Image.Quantize.FASTOCTREE)
+            with BytesIO() as buffer:
+                indexed.save(buffer, format="PNG", compress_level=1)
+                if buffer.tell() <= max_bytes:
+                    return buffer.getvalue()
+    return None
 
 
 def effect(image: QImage, kind: str, amount: int, color: QColor) -> QImage:
